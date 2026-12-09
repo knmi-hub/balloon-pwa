@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>視線で風船わり</title>
+
+<link rel="manifest" href="manifest.json">
+
+<meta name="theme-color" content="#4d96ff">
+
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<style>
+
+body{
+    margin:0;
+    font-family:sans-serif;
+    background:linear-gradient(#87ceeb,#dff3ff);
+    overflow:hidden;
+    text-align:center;
+}
+
+header{
+    padding:10px;
+}
+
+h1{
+    margin:5px;
+    color:#004b8d;
+}
+
+#score{
+    font-size:1.5rem;
+    font-weight:bold;
+}
+
+#instruction{
+    margin-top:5px;
+}
+
+#gameArea{
+    position:relative;
+    width:100vw;
+    height:75vh;
+    overflow:hidden;
+}
+
+.balloon{
+    position:absolute;
+    width:120px;
+    height:150px;
+    border-radius:50%;
+    cursor:pointer;
+    user-select:none;
+    touch-action:none;
+    transition:transform .15s;
+}
+
+.balloon:hover{
+    transform:scale(1.05);
+}
+
+.string{
+    position:absolute;
+    width:3px;
+    left:50%;
+    top:100%;
+    height:35px;
+    background:#666;
+}
+
+.progress{
+    position:absolute;
+    width:100%;
+    height:10px;
+    bottom:-20px;
+    background:white;
+    border-radius:10px;
+    overflow:hidden;
+}
+
+.bar{
+    width:0%;
+    height:100%;
+    background:#22c55e;
+}
+
+#message{
+    font-size:1.6rem;
+    color:#004b8d;
+    font-weight:bold;
+    margin-top:10px;
+}
+
+#restart{
+    padding:12px 20px;
+    border:none;
+    border-radius:12px;
+    background:#0078d7;
+    color:white;
+    font-size:1rem;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+
+<h1>🎈 視線で風船わり 🎈</h1>
+
+<div id="score">0 点</div>
+
+<div id="instruction">
+風船を約1秒見つめると割れます
+</div>
+
+<br>
+
+<button id="restart">
+もう一回
+</button>
+
+</header>
+
+<div id="gameArea"></div>
+
+<div id="message"></div>
+
+<script>
+
+const GAME_TOTAL = 10;
+const HOVER_TIME = 1000;
+
+const colors = [
+"#ff595e",
+"#ffca3a",
+"#8ac926",
+"#1982c4",
+"#6a4c93",
+"#ff924c"
+];
+
+let score = 0;
+
+const gameArea =
+document.getElementById("gameArea");
+
+function createBalloon(){
+
+    const balloon =
+    document.createElement("div");
+
+    balloon.className = "balloon";
+
+    balloon.style.background =
+      colors[Math.floor(
+      Math.random()*colors.length
+      )];
+
+    balloon.style.left =
+      (Math.random()*80+5)+"%";
+
+    balloon.style.top =
+      (Math.random()*60+5)+"%";
+
+    const string =
+    document.createElement("div");
+
+    string.className="string";
+
+    const progress =
+    document.createElement("div");
+
+    progress.className="progress";
+
+    const bar =
+    document.createElement("div");
+
+    bar.className="bar";
+
+    progress.appendChild(bar);
+
+    balloon.appendChild(string);
+    balloon.appendChild(progress);
+
+    let timer;
+    let progressValue = 0;
+
+    function startHover(){
+
+        clearInterval(timer);
+
+        progressValue = 0;
+
+        timer = setInterval(()=>{
+
+            progressValue += 10;
+
+            bar.style.width =
+            progressValue + "%";
+
+            if(progressValue >= 100){
+
+                clearInterval(timer);
+
+                popBalloon(balloon);
+
+            }
+
+        }, HOVER_TIME / 10);
+
+    }
+
+    function stopHover(){
+
+        clearInterval(timer);
+
+        progressValue = 0;
+
+        bar.style.width = "0%";
+
+    }
+
+    balloon.addEventListener(
+      "pointerenter",
+      startHover
+    );
+
+    balloon.addEventListener(
+      "pointerleave",
+      stopHover
+    );
+
+    balloon.addEventListener(
+      "click",
+      ()=>popBalloon(balloon)
+    );
+
+    gameArea.appendChild(balloon);
+
+}
+
+function popBalloon(balloon){
+
+    if(!balloon.parentNode) return;
+
+    balloon.innerHTML = "💥";
+
+    balloon.style.fontSize="4rem";
+
+    balloon.style.display="flex";
+    balloon.style.alignItems="center";
+    balloon.style.justifyContent="center";
+
+    setTimeout(()=>{
+
+        balloon.remove();
+
+        score++;
+
+        document.getElementById(
+          "score"
+        ).textContent =
+          score + " 点";
+
+        checkGame();
+
+    },250);
+
+}
+
+function checkGame(){
+
+    const remain =
+      document.querySelectorAll(
+      ".balloon"
+      ).length;
+
+    if(remain===0){
+
+        document.getElementById(
+          "message"
+        ).textContent =
+        "🎉 クリア！すごい！";
+
+        setTimeout(()=>{
+            startGame();
+        },3000);
+
+    }
+
+}
+
+function startGame(){
+
+    score = 0;
+
+    document.getElementById(
+      "score"
+    ).textContent =
+    "0 点";
+
+    document.getElementById(
+      "message"
+    ).textContent =
+    "";
+
+    gameArea.innerHTML = "";
+
+    for(let i=0;i<GAME_TOTAL;i++){
+        createBalloon();
+    }
+
+}
+
+document.getElementById(
+"restart"
+).addEventListener(
+"click",
+startGame
+);
+
+startGame();
+
+if("serviceWorker" in navigator){
+
+    window.addEventListener(
+      "load",
+      ()=>{
+
+        navigator
+        .serviceWorker
+        .register("sw.js");
+
+      }
+    );
+
+}
+
+</script>
+
+</body>
+</html>
